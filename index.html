@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本抹茶品種圖鑑 | Japanese Matcha Cultivar Guide</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        matcha: {
+                            50: '#f7fcf9',
+                            100: '#eaf8f1',
+                            200: '#d3efe0',
+                            300: '#aee0c5',
+                            400: '#7ec6a3',
+                            500: '#54aa82',
+                            600: '#3d8866',
+                            700: '#336d54',
+                            800: '#2b5644',
+                            900: '#244739',
+                        },
+                        stone: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            200: '#e7e5e4',
+                            300: '#d6d3d1',
+                            800: '#292524',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        display: ['"Zen Maru Gothic"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #fafaf9;
+            color: #292524;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-color: #54aa82;
+        }
+        .active-card {
+            border: 2px solid #54aa82 !important;
+            background-color: #f0fdf4;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Matcha Green & Warm Stone -->
+    <!-- Application Structure Plan: 
+         1. Header: Navigation
+         2. Hero: Context
+         3. Dashboard: Global Market & Flavor Stats
+         4. Explorer: 20 Cultivars Grid (Filterable)
+         5. Analysis: Deep Dive Template for selected cultivar
+    -->
+
+    <!-- Navigation / Header -->
+    <header class="bg-matcha-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl font-display font-bold tracking-wider">茶の品種</span>
+                <span class="text-matcha-300 text-sm hidden sm:inline-block">| 日本抹茶品種探索圖鑑</span>
+            </div>
+            <nav class="flex gap-4 text-sm font-medium">
+                <button onclick="scrollToSection('dashboard')" class="hover:text-matcha-200 transition">概況數據</button>
+                <button onclick="scrollToSection('explorer')" class="hover:text-matcha-200 transition">品種列表</button>
+                <button onclick="scrollToSection('analysis')" class="hover:text-matcha-200 transition">詳細分析</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <div class="bg-matcha-700 text-white pb-12 pt-8 px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-3xl md:text-5xl font-display font-bold mb-4">探索 20 種日本茶品種</h1>
+            <p class="text-matcha-100 text-lg md:text-xl leading-relaxed max-w-2xl mx-auto">
+                不僅僅是產地與製程，<strong>「品種 (Cultivar)」</strong> 決定了抹茶的靈魂。從鮮豔的翠綠色澤到濃郁的覆蓋香。
+            </p>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16 w-full">
+
+        <!-- SECTION 1: DASHBOARD & CONTEXT -->
+        <section id="dashboard" class="scroll-mt-20">
+            <div class="mb-6 border-l-4 border-matcha-600 pl-4">
+                <h2 class="text-2xl font-bold text-gray-800">日本茶品種概況</h2>
+                <p class="text-gray-600 mt-1">分析品種的分佈與風味特徵，了解為何特定品種更適合製作頂級抹茶。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Market Share -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-lg font-bold text-matcha-800 mb-4 flex items-center">
+                        <span class="w-2 h-6 bg-matcha-500 mr-2 rounded-full"></span>
+                        栽培比例 (Market Share)
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="marketShareChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Flavor Map -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                    <h3 class="text-lg font-bold text-matcha-800 mb-4 flex items-center">
+                        <span class="w-2 h-6 bg-matcha-500 mr-2 rounded-full"></span>
+                        風味分佈 (Flavor Map)
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="flavorMapChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: CULTIVAR EXPLORER -->
+        <section id="explorer" class="scroll-mt-20">
+            <div class="mb-6 border-l-4 border-matcha-600 pl-4">
+                <h2 class="text-2xl font-bold text-gray-800">品種資料庫 (共 20 款)</h2>
+                <p class="text-gray-600 mt-1">點擊下方卡片查看詳細分析與製程建議。</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-stone-200 mb-6 flex flex-wrap gap-4 items-center">
+                <span class="font-bold text-gray-700 text-sm">篩選類別:</span>
+                <button class="filter-btn active px-4 py-1.5 rounded-full text-sm font-medium bg-matcha-600 text-white transition" data-filter="all">全部</button>
+                <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-stone-100 text-stone-600 transition" data-filter="matcha">抹茶向</button>
+                <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-stone-100 text-stone-600 transition" data-filter="sencha">煎茶向</button>
+                <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium bg-stone-100 text-stone-600 transition" data-filter="uji">宇治原生</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="cultivar-grid">
+                <!-- Cards injected here -->
+            </div>
+        </section>
+
+        <!-- SECTION 3: DETAILED ANALYSIS -->
+        <section id="analysis" class="scroll-mt-20 bg-stone-100 rounded-2xl p-6 lg:p-10 border border-stone-200">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+                
+                <div id="detail-content" class="space-y-6">
+                    <div>
+                        <span class="inline-block px-3 py-1 bg-matcha-200 text-matcha-800 rounded-full text-xs font-bold tracking-wider mb-2" id="detail-tag">品種詳情</span>
+                        <h2 class="text-3xl lg:text-4xl font-display font-bold text-matcha-900 mb-2" id="detail-name">請選擇一個品種</h2>
+                        <h3 class="text-xl text-gray-500 font-serif italic mb-4" id="detail-romaji">Select a cultivar above</h3>
+                        <p class="text-gray-700 leading-relaxed text-lg" id="detail-desc">
+                            點擊上方的品種卡片，查看其風味特性與製程建議。
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <h4 class="text-xs uppercase text-gray-400 font-bold tracking-widest mb-1">主要用途</h4>
+                            <p class="font-medium text-gray-800" id="detail-usage">-</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <h4 class="text-xs uppercase text-gray-400 font-bold tracking-widest mb-1">採摘時期</h4>
+                            <p class="font-medium text-gray-800" id="detail-harvest">-</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <h4 class="text-xs uppercase text-gray-400 font-bold tracking-widest mb-1">主要產地</h4>
+                            <p class="font-medium text-gray-800" id="detail-origin">-</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <h4 class="text-xs uppercase text-gray-400 font-bold tracking-widest mb-1">血統/歷史</h4>
+                            <p class="font-medium text-gray-800" id="detail-history">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg border border-matcha-100">
+                    <h3 class="text-center font-bold text-gray-700 mb-2">風味指標 (1-10)</h3>
+                    <div class="chart-container">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-800 text-stone-400 py-8 text-center text-sm">
+        <p>Japanese Matcha Cultivar Guide © 2024</p>
+    </footer>
+
+    <script>
+        const cultivars = [
+            {
+                id: 'samidori',
+                name: '早綠 / 佐美綠',
+                romaji: 'Samidori',
+                usage: '抹茶向、玉露向',
+                origin: '京都 (宇治)',
+                history: '京都府選育 (1953)',
+                harvest: '晚生 (Late)',
+                desc: '宇治抹茶的靈魂品種。名稱意為「早春之綠」。具有極高的氨基酸含量，賦予抹茶豐富的鮮味(Umami)與奶油般順滑的口感。色澤極致翠綠，是頂級厚茶(Koicha)的首選。',
+                stats: { umami: 9.5, astringency: 1.5, color: 9.5, aroma: 8.5, body: 9 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'asahi',
+                name: '朝日',
+                romaji: 'Asahi',
+                usage: '抹茶向 (碾茶專用)',
+                origin: '京都 (宇治)',
+                history: '宇治在來種選拔',
+                harvest: '中生 (Mid)',
+                desc: '「抹茶之王」。葉片極其柔軟，最適合加工成精細的碾茶。其香氣優雅且層次豐富，帶有一種清甜的「覆蓋香」。在日本全國茶品評會中是獲獎常客。',
+                stats: { umami: 9, astringency: 1, color: 9, aroma: 10, body: 8 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'gokou',
+                name: '五光 / 後光',
+                romaji: 'Gokou',
+                usage: '抹茶向、玉露向',
+                origin: '京都 (宇治)',
+                history: '京都府選育 (1953)',
+                harvest: '晚生 (Late)',
+                desc: '具有非常強烈的「海苔香」與「奶香」。鮮味極其濃郁，甚至帶有肉質感的厚度。它是宇治品種中個性最強的一款，深受抹茶鑑賞家喜愛。',
+                stats: { umami: 10, astringency: 2, color: 8, aroma: 9, body: 9.5 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'saemidori',
+                name: '冴綠',
+                romaji: 'Saemidori',
+                usage: '抹茶向、煎茶向',
+                origin: '鹿兒島、靜岡',
+                history: '藪北 x 朝露 (1990)',
+                harvest: '極早生 (Early)',
+                desc: '現代抹茶的明星品种。擁有極致鮮豔的綠色與高鮮味。由於澀味低且發芽早，常被用來製作高等級的新茶抹茶，色澤表現優於大部分傳統品種。',
+                stats: { umami: 8.5, astringency: 2, color: 10, aroma: 7.5, body: 7.5 },
+                tags: ['matcha', 'sencha']
+            },
+            {
+                id: 'okumidori',
+                name: '奧綠',
+                romaji: 'Okumidori',
+                usage: '抹茶向、煎茶向',
+                origin: '靜岡、全國',
+                history: '藪北 x 靜岡在來 (1974)',
+                harvest: '晚生 (Late)',
+                desc: '平衡度極佳的品種。色澤深綠，口感圓潤，既有鮮味也有適度的清新感。由於產量穩定且品質優異，常作為高級拼配抹茶的基底品種。',
+                stats: { umami: 7.5, astringency: 3.5, color: 8.5, aroma: 7, body: 8 },
+                tags: ['matcha', 'sencha']
+            },
+            {
+                id: 'yabukita',
+                name: '藪北',
+                romaji: 'Yabukita',
+                usage: '煎茶向 (大眾基準)',
+                origin: '靜岡、全國',
+                history: '杉山彥三郎選育 (1953)',
+                harvest: '中生 (Mid)',
+                desc: '日本茶的基準。佔全日茶園面積約 70%。具有標誌性的清爽香氣與鮮澀平衡。做成抹茶時色澤偏黃，苦味較明顯，適合拿鐵或烘焙使用。',
+                stats: { umami: 5.5, astringency: 7.5, color: 6, aroma: 6.5, body: 6.5 },
+                tags: ['sencha', 'matcha']
+            },
+            {
+                id: 'tsuyuhikari',
+                name: '露光',
+                romaji: 'Tsuyuhikari',
+                usage: '煎茶向、抹茶向',
+                origin: '靜岡',
+                history: '靜7132 x 朝露 (2003)',
+                harvest: '早生 (Early)',
+                desc: '色澤極其鮮豔。具有獨特的「櫻花葉香氣」。口感輕盈清爽，苦味極低。非常適合製作色澤漂亮的夏日抹茶或冷泡茶。',
+                stats: { umami: 8, astringency: 2.5, color: 9.5, aroma: 8.5, body: 6 },
+                tags: ['sencha', 'matcha']
+            },
+            {
+                id: 'yamakai',
+                name: '山會',
+                romaji: 'Yamakai',
+                usage: '煎茶向、抹茶向',
+                origin: '靜岡',
+                history: '藪北實生選拔',
+                harvest: '中生 (Mid)',
+                desc: '擁有「草本」或「中藥」般的獨特奇異香氣。覆蓋後鮮味會凸顯出來，展現出一種非常沉穩且具深度的風味，是小眾收藏家的心頭好。',
+                stats: { umami: 7, astringency: 4, color: 7, aroma: 9.5, body: 7.5 },
+                tags: ['sencha', 'matcha']
+            },
+            {
+                id: 'sayamakaori',
+                name: '狹山香',
+                romaji: 'Sayamakaori',
+                usage: '煎茶向',
+                origin: '埼玉 (狹山)',
+                history: '狹山在來種選拔',
+                harvest: '早生 (Early)',
+                desc: '典型的煎茶用品種。香氣強勁且持久，兒茶素含量高導致澀味明顯。製成抹茶時會過於苦澀，但在傳統濃郁煎茶中表現極佳。',
+                stats: { umami: 4.5, astringency: 9, color: 5, aroma: 9, body: 8.5 },
+                tags: ['sencha']
+            },
+            {
+                id: 'ujimidori',
+                name: '宇治綠',
+                romaji: 'Ujimidori',
+                usage: '抹茶向、玉露向',
+                origin: '京都 (宇治)',
+                history: '宇治老品種',
+                harvest: '中晚生 (Mid-Late)',
+                desc: '具有傳統宇治茶的清香。風味穩定平滑，雖然目前的種植面積已被更新的品種取代，但仍是研究宇治茶風味演進的關鍵。',
+                stats: { umami: 7.5, astringency: 3.5, color: 7.5, aroma: 7, body: 7 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'houshun',
+                name: '鳳春',
+                romaji: 'Houshun',
+                usage: '抹茶向 (碾茶專用)',
+                origin: '京都 (宇治)',
+                history: '京都府選育',
+                harvest: '早生 (Early)',
+                desc: '專為高品質抹茶開發的早生品種。色澤優美，香氣清冽。它能在春季提早提供具備「覆蓋香」的高品質抹茶原料。',
+                stats: { umami: 8.5, astringency: 2, color: 9, aroma: 8, body: 7.5 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'zairai',
+                name: '在來種',
+                romaji: 'Zairai',
+                usage: '全能向 (視產地而定)',
+                origin: '日本各地',
+                history: '實生原生種',
+                harvest: '不定',
+                desc: '由種子種植的茶樹，基因多樣性最高。每棵樹的風味略有不同。通常具有強韌的生命力與層次豐富的野性香氣。',
+                stats: { umami: 6, astringency: 6.5, color: 5.5, aroma: 8, body: 8.5 },
+                tags: ['matcha', 'sencha']
+            },
+            {
+                id: 'okuhikari',
+                name: '奧光',
+                romaji: 'Okuhikari',
+                usage: '煎茶向 (高海拔專用)',
+                origin: '靜岡山區',
+                history: '藪北 x 靜岡在來',
+                harvest: '晚生 (Late)',
+                desc: '適合高海拔冷涼氣候。具有冷冽的山頭氣與花香味。做成抹茶時顏色偏淡，鮮味中等，但香氣非常乾淨。',
+                stats: { umami: 5.5, astringency: 5, color: 6.5, aroma: 8.5, body: 6 },
+                tags: ['sencha']
+            },
+            {
+                id: 'benifuuki',
+                name: '紅富貴',
+                romaji: 'Benifuuki',
+                usage: '功能性茶向 (功能性綠茶)',
+                origin: '鹿兒島',
+                history: 'Benihomare x 枕Cd86',
+                harvest: '中晚生',
+                desc: '含有極高含量的「甲基化兒茶素」，常作為抗過敏的功能茶。其澀味與苦味極強，不適合日常抹茶品飲，多以粉末狀作為健康補充。',
+                stats: { umami: 2, astringency: 10, color: 4, aroma: 8.5, body: 7 },
+                tags: ['other']
+            },
+            {
+                id: 'sakimidori',
+                name: '咲綠',
+                romaji: 'Sakimidori',
+                usage: '煎茶向、抹茶向',
+                origin: '九州、鹿兒島',
+                history: '九州選育',
+                harvest: '早生 (Early)',
+                desc: '產量豐沛且生命力強。色澤鮮亮，鮮味與澀味平衡良好。是大眾等級商業抹茶的重要來源品種，性價比極高。',
+                stats: { umami: 7, astringency: 4.5, color: 8, aroma: 6.5, body: 6.5 },
+                tags: ['sencha', 'matcha']
+            },
+            {
+                id: 'meiryoku',
+                name: '名綠',
+                romaji: 'Meiryoku',
+                usage: '煎茶向',
+                origin: '宮崎',
+                history: '藪北 x 12F213',
+                harvest: '早生 (Early)',
+                desc: '風味清脆、香氣明顯。具有優秀的抗寒能力。在煎茶製程中能產生非常明亮的綠色茶湯，常作為早春茶供應。',
+                stats: { umami: 6, astringency: 5.5, color: 7.5, aroma: 7, body: 6 },
+                tags: ['sencha']
+            },
+            {
+                id: 'kanayamidori',
+                name: '金谷綠',
+                romaji: 'Kanayamidori',
+                usage: '煎茶向、焙茶向',
+                origin: '靜岡 (金谷)',
+                history: 'S6 x 藪北',
+                harvest: '中晚生',
+                desc: '具有明顯的「奶甜香」氣息。葉片較厚，適合深蒸製法。製成茶粉後甜感明顯，適合作為調飲類抹茶的香氣補償。',
+                stats: { umami: 6.5, astringency: 4.5, color: 6.5, aroma: 9, body: 7.5 },
+                tags: ['sencha', 'matcha']
+            },
+            {
+                id: 'yaeho',
+                name: '八重穗',
+                romaji: 'Yaeho',
+                usage: '抹茶向、煎茶向',
+                origin: '京都 (宇治)',
+                history: '古老選拔種',
+                harvest: '中生 (Mid)',
+                desc: '非常罕見的宇治傳統品種。具有古典的、沉穩的茶香。現僅在少數堅持古法耕作的茶園中可見。',
+                stats: { umami: 8, astringency: 4, color: 7.5, aroma: 8, body: 8.5 },
+                tags: ['matcha', 'uji']
+            },
+            {
+                id: 'saeakari',
+                name: '冴明',
+                romaji: 'Saeakari',
+                usage: '煎茶向 (極早生)',
+                origin: '鹿兒島',
+                history: 'Z1 x 冴綠',
+                harvest: '極早生 (Early)',
+                desc: '為了追求極早發芽而培育。繼承了冴綠的鮮艷色澤，但風味更偏向煎茶的清爽感，主要爭奪每年最早的一批新茶市場。',
+                stats: { umami: 7.5, astringency: 3, color: 9.5, aroma: 6, body: 5.5 },
+                tags: ['sencha']
+            },
+            {
+                id: 'seimei',
+                name: '清明',
+                romaji: 'Seimei',
+                usage: '抹茶向、煎茶向',
+                origin: '靜岡',
+                history: '品種登錄 (2017)',
+                harvest: '中生 (Mid)',
+                desc: '近年推出的強力新品種。專為抹茶和高級煎茶設計，色澤極佳且抗病。它的鮮味表現直逼宇治傳統品種，被視為未來的抹茶主力。',
+                stats: { umami: 9, astringency: 2, color: 9.5, aroma: 8, body: 8 },
+                tags: ['matcha', 'sencha']
+            }
+        ];
+
+        // --- CHART INSTANCES ---
+        let marketChart, radarChart, flavorMapChart;
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            renderGrid();
+            initCharts();
+            updateDetailView(cultivars[0]); // Default to Samidori
+        };
+
+        // --- FUNCTIONS ---
+        function renderGrid() {
+            const grid = document.getElementById('cultivar-grid');
+            grid.innerHTML = '';
+            const filter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
+            
+            const filtered = filter === 'all' 
+                ? cultivars 
+                : cultivars.filter(c => c.tags.includes(filter));
+
+            filtered.forEach(c => {
+                const card = document.createElement('div');
+                card.className = `bg-white p-4 rounded-xl border border-stone-200 cursor-pointer card-hover flex flex-col justify-between h-full cultivar-card-item`;
+                card.id = `card-${c.id}`;
+                card.onclick = () => {
+                    updateDetailView(c);
+                };
+
+                const isUji = c.tags.includes('uji');
+                const isMatcha = c.tags.includes('matcha');
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${isMatcha ? 'bg-matcha-100 text-matcha-700' : 'bg-stone-100 text-stone-600'}">
+                                ${isMatcha ? '抹茶向' : '煎茶向'}
+                            </span>
+                            ${isUji ? '<span class="text-[10px] text-matcha-600 font-bold">宇治</span>' : ''}
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800 leading-tight">${c.name}</h3>
+                        <p class="text-xs text-gray-400 font-serif italic mb-2">${c.romaji}</p>
+                    </div>
+                    <div class="pt-2 border-t border-stone-50 flex justify-between items-center text-[10px] text-gray-400">
+                        <span>鮮味 ${c.stats.umami}</span>
+                        <span class="text-matcha-500 font-bold">詳情 →</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function updateDetailView(c) {
+            // UI Feedback
+            document.querySelectorAll('.cultivar-card-item').forEach(el => el.classList.remove('active-card'));
+            const selectedCard = document.getElementById(`card-${c.id}`);
+            if (selectedCard) selectedCard.classList.add('active-card');
+
+            // Text Update
+            document.getElementById('detail-name').innerText = c.name;
+            document.getElementById('detail-romaji').innerText = c.romaji;
+            document.getElementById('detail-desc').innerText = c.desc;
+            document.getElementById('detail-usage').innerText = c.usage;
+            document.getElementById('detail-harvest').innerText = c.harvest;
+            document.getElementById('detail-origin').innerText = c.origin;
+            document.getElementById('detail-history').innerText = c.history;
+
+            // Radar Update
+            updateRadar(c);
+            
+            // Scroll if needed (Mobile)
+            if (window.innerWidth < 768) {
+                // scrollToSection('analysis');
+            }
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- FILTER LOGIC ---
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('bg-matcha-600', 'text-white', 'active');
+                    b.classList.add('bg-stone-100', 'text-stone-600');
+                });
+                e.target.classList.remove('bg-stone-100', 'text-stone-600');
+                e.target.classList.add('bg-matcha-600', 'text-white', 'active');
+                renderGrid();
+            });
+        });
+
+        // --- CHARTS ---
+        function initCharts() {
+            // Market Share
+            const ctxMarket = document.getElementById('marketShareChart').getContext('2d');
+            marketChart = new Chart(ctxMarket, {
+                type: 'doughnut',
+                data: {
+                    labels: ['藪北 (Yabukita)', '奧綠 (Okumidori)', '早綠/朝日/五光', '其他品種'],
+                    datasets: [{
+                        data: [70, 5, 8, 17],
+                        backgroundColor: ['#d6d3d1', '#3d8866', '#54aa82', '#aee0c5'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Flavor Map
+            const ctxFlavor = document.getElementById('flavorMapChart').getContext('2d');
+            const scatterData = cultivars.map(c => ({
+                x: c.stats.astringency,
+                y: c.stats.umami,
+                r: c.tags.includes('matcha') ? 8 : 5,
+                c: c
+            }));
+
+            flavorMapChart = new Chart(ctxFlavor, {
+                type: 'bubble',
+                data: {
+                    datasets: [{
+                        label: '品種位置',
+                        data: scatterData,
+                        backgroundColor: (ctx) => ctx.raw?.c.tags.includes('matcha') ? '#3d8866' : '#a8a29e'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: '澀味 (Bitterness)' }, min: 0, max: 11 },
+                        y: { title: { display: true, text: '鮮味 (Umami)' }, min: 0, max: 11 }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (ctx) => ctx.raw.c.name } }
+                    },
+                    onClick: (e, activeEls) => {
+                        if (activeEls.length > 0) {
+                            const index = activeEls[0].index;
+                            updateDetailView(scatterData[index].c);
+                            scrollToSection('analysis');
+                        }
+                    }
+                }
+            });
+
+            // Radar Chart
+            const ctxRadar = document.getElementById('radarChart').getContext('2d');
+            radarChart = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['鮮味', '澀味', '色澤', '香氣', '厚度'],
+                    datasets: [{
+                        label: '數據',
+                        data: [0,0,0,0,0],
+                        fill: true,
+                        backgroundColor: 'rgba(61, 136, 102, 0.2)',
+                        borderColor: '#3d8866',
+                        pointBackgroundColor: '#3d8866'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { r: { suggestedMin: 0, suggestedMax: 10 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateRadar(c) {
+            if (!radarChart) return;
+            radarChart.data.datasets[0].data = [
+                c.stats.umami, c.stats.astringency, c.stats.color, c.stats.aroma, c.stats.body
+            ];
+            radarChart.update();
+        }
+
+    </script>
+</body>
+</html>
